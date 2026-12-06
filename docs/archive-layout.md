@@ -3,7 +3,7 @@
 What a delivered corpus archive contains, once you have requested and
 received it.
 
-Layout revision 18. The number counts changes to the tree below: which
+Layout revision 17. The number counts changes to the tree below: which
 files exist, and what each one is named. A delivery carries two other
 numbers, and they count different things:
 

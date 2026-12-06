@@ -19,7 +19,7 @@
   "sampleRate": 48000,
   "schemaVersions": {
     "conformance": 4,
-    "deliveredArchive": "18"
+    "deliveredArchive": "17"
   },
   "slug": "open-yap-1k",
   "sourceVerificationSha256": "1b7565c2035d6669f6b01016fd48744f125464b837153ce70fdce282ae68df23",

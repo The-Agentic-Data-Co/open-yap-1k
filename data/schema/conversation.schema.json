@@ -27,7 +27,7 @@
       "type": "string"
     },
     "recorded_at": {
-      "description": "recording date in UTC (YYYY-MM-DD)",
+      "description": "recording date (YYYY-MM-DD)",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": [
         "string",
