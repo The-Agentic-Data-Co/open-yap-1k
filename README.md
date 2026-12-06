@@ -37,7 +37,7 @@ python tools/download_sample.py
 
 Fisher and Switchboard paired strangers around assigned topics. Telephone networks also limited their audio to about 4 kHz. Newer corpora record wider bandwidth, but many still pair strangers.
 
-Open Yap 1K assigns no partner or topic. Each participant invites someone they already know and talks freely.
+Open Yap 1K assigns no partner or topic. Each participant invites their own partner, usually someone they already know, and talks freely. Some found their partner through other speakers and meet for the first time on the call.
 
 Familiar speakers interrupt more, use more backchannels and leave shorter turn gaps. We publish overlap, turn-taking gaps and speaking rate for every conversation.
 
@@ -66,6 +66,7 @@ Open Yap 1K is the largest publicly available dataset of natural two-speaker Eng
 | [`docs/schema.md`](docs/schema.md) | Every field in the delivered archive |
 | [`docs/archive-layout.md`](docs/archive-layout.md) | What a delivered archive looks like on disk |
 | [`docs/measurement.md`](docs/measurement.md) | How each published figure is measured |
+| [`docs/word-alignment.md`](docs/word-alignment.md) | Forced-aligned word and phone timings, and their limits |
 | [`docs/provenance.md`](docs/provenance.md) | Collection, consent and quality assurance |
 | [`docs/access.md`](docs/access.md) | How to request the corpus and what you may do with it |
 | [`docs/data-use-agreement.txt`](docs/data-use-agreement.txt) | The full-corpus contract |
@@ -79,7 +80,7 @@ Machine-readable equivalents live in [`data/`](data/): `corpus-stats.json`, `fie
   title     = {Open Yap 1K: Channel-Separated English Natural Two-Speaker Conversations},
   author    = {The Agentic Data Company},
   year      = {2026},
-  version   = {1.0},
+  version   = {1.1},
   publisher = {The Agentic Data Company},
   url       = {https://theagenticdatacompany.com/open-yap-1k},
 }

@@ -1,5 +1,5 @@
 {
-  "archiveLayoutRevision": "16",
+  "archiveLayoutRevision": "18",
   "fields": [
     {
       "description": "version of this file's field list",
@@ -62,6 +62,16 @@
       "file": "manifest.json"
     },
     {
+      "description": "keyed by conversation_id: this conversation's position among the archive's conversations between the same speakers, 1 = their first, in recording order",
+      "field": "pair_session_index",
+      "file": "pair_sessions.json"
+    },
+    {
+      "description": "keyed by conversation_id: how many conversations between the same speakers the archive holds",
+      "field": "pair_session_count",
+      "file": "pair_sessions.json"
+    },
+    {
       "description": "stable pseudonymous conversation ID",
       "field": "conversation_id",
       "file": "conv_<id>/meta.json"
@@ -72,7 +82,7 @@
       "file": "conv_<id>/meta.json"
     },
     {
-      "description": "self-reported relationship between speakers",
+      "description": "self-reported relationship between speakers, or 'strangers' where the transcripts show them meeting for the first time",
       "field": "relationship",
       "file": "conv_<id>/meta.json"
     },
@@ -82,8 +92,13 @@
       "file": "conv_<id>/meta.json"
     },
     {
-      "description": "recording date (YYYY-MM-DD)",
+      "description": "recording date in UTC (YYYY-MM-DD)",
       "field": "recorded_at",
+      "file": "conv_<id>/meta.json"
+    },
+    {
+      "description": "recording start in UTC, to the second (YYYY-MM-DDTHH:MM:SSZ)",
+      "field": "recorded_at_utc",
       "file": "conv_<id>/meta.json"
     },
     {

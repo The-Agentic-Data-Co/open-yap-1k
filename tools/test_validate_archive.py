@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_archive import signal_metrics_problems, verification_problems
+from validate_archive import alignment_problems, schema_for, signal_metrics_problems, verification_problems
 
 
 class VerificationValidationTest(unittest.TestCase):
@@ -125,6 +125,44 @@ class SignalMetricsValidationTest(unittest.TestCase):
             signal_metrics_problems(document),
             ["measurement_count is 2 but duration_seconds requires 3 entries"],
         )
+
+
+
+
+class AlignmentValidationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        folder = Path(directory.name)
+        self.transcript = folder / "speaker_a_transcript.json"
+        self.transcript.write_text(json.dumps({"words": [{"word": "hi"}, {"word": "there"}]}))
+        self.alignment = folder / "speaker_a_alignment.json"
+        self.digest = hashlib.sha256(self.transcript.read_bytes()).hexdigest()
+
+    def test_a_published_schema_covers_the_file(self) -> None:
+        kind, schema = schema_for(self.alignment)
+        self.assertEqual(kind, "word alignment")
+        self.assertIn("transcript_sha256", schema["properties"])
+
+    def test_accepts_the_transcript_it_was_made_from(self) -> None:
+        document = {"transcript_sha256": self.digest, "words": [{}, {}]}
+        self.assertEqual(alignment_problems(self.alignment, document), [])
+
+    def test_reports_a_different_transcript_or_word_count(self) -> None:
+        self.assertEqual(
+            alignment_problems(self.alignment, {"transcript_sha256": "0" * 64, "words": [{}, {}]}),
+            ["transcript_sha256 does not match speaker_a_transcript.json"],
+        )
+        self.assertEqual(
+            alignment_problems(self.alignment, {"transcript_sha256": self.digest, "words": [{}]}),
+            ["1 words, but speaker_a_transcript.json has 2"],
+        )
+
+    def test_leaves_a_malformed_transcript_to_its_own_schema_check(self) -> None:
+        for body in ("not json", "[]"):
+            self.transcript.write_text(body)
+            digest = hashlib.sha256(self.transcript.read_bytes()).hexdigest()
+            self.assertEqual(alignment_problems(self.alignment, {"transcript_sha256": digest, "words": []}), [])
 
 
 if __name__ == "__main__":

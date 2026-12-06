@@ -46,6 +46,7 @@
             ]
           },
           "type": {
+            "description": "v1.0 uses only word and filler; laugh, cough and noise are reserved for future versions",
             "enum": [
               "word",
               "filler",

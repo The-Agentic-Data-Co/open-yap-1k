@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "conv_<id>/speaker_<a|b>_alignment.json",
+  "description": "Forced-aligned word and phone timings for one speaker transcript. A companion to speaker_<a|b>_transcript.json: words[i] is transcript words[i]. Times are seconds on the delivered audio's clock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "conversation_id",
+    "speaker_index",
+    "transcript",
+    "transcript_sha256",
+    "pipeline_version",
+    "aligner",
+    "audio",
+    "summary",
+    "utterances",
+    "words"
+  ],
+  "$defs": {
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "phone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phone",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "phone": {
+          "description": "phone label in the dictionary's phone set (MFA IPA-based set for english_us_mfa)",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/seconds"
+        },
+        "end": {
+          "$ref": "#/$defs/seconds"
+        }
+      }
+    }
+  },
+  "properties": {
+    "conversation_id": {
+      "description": "stable pseudonymous conversation ID",
+      "type": "string",
+      "pattern": "^conv_[0-9a-f]{12}$"
+    },
+    "speaker_index": {
+      "description": "which speaker stem (\"a\" or \"b\")",
+      "type": "string",
+      "enum": [
+        "a",
+        "b"
+      ]
+    },
+    "transcript": {
+      "description": "file name of the transcript these timings belong to",
+      "type": "string",
+      "pattern": "^speaker_[ab]_transcript\\.json$"
+    },
+    "transcript_sha256": {
+      "description": "SHA-256 of that transcript file's bytes; a mismatch means the alignment belongs to a different transcript",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pipeline_version": {
+      "description": "version of the alignment recipe; a new value means timings may differ",
+      "type": "string"
+    },
+    "aligner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "acoustic_model",
+        "dictionary",
+        "g2p_model",
+        "beam",
+        "retry_beam",
+        "frame_shift_ms"
+      ],
+      "properties": {
+        "name": {
+          "const": "Montreal Forced Aligner"
+        },
+        "version": {
+          "type": "string"
+        },
+        "acoustic_model": {
+          "$ref": "#/$defs/model"
+        },
+        "dictionary": {
+          "$ref": "#/$defs/model"
+        },
+        "g2p_model": {
+          "description": "model that gave pronunciations to words missing from the dictionary",
+          "$ref": "#/$defs/model"
+        },
+        "beam": {
+          "type": "integer"
+        },
+        "retry_beam": {
+          "type": "integer"
+        },
+        "frame_shift_ms": {
+          "description": "every boundary lies on this grid",
+          "type": "integer"
+        }
+      }
+    },
+    "audio": {
+      "description": "the rendition the aligner read: the delivered stem's 16 kHz downsample, same clock",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_rate",
+        "duration_seconds"
+      ],
+      "properties": {
+        "sample_rate": {
+          "type": "integer"
+        },
+        "duration_seconds": {
+          "$ref": "#/$defs/seconds"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "words",
+        "words_alignable",
+        "words_aligned",
+        "words_not_aligned",
+        "not_aligned_by_reason",
+        "coverage",
+        "utterances",
+        "utterances_aligned",
+        "utterances_second_pass",
+        "pauses_100_250ms",
+        "g2p_pronounced_words"
+      ],
+      "properties": {
+        "words": {
+          "description": "transcript words",
+          "type": "integer",
+          "minimum": 0
+        },
+        "words_alignable": {
+          "description": "words given to the aligner: speech with source timing and speakable text. Words with reason non_speech, no_source_timing or no_speakable_text are not alignable",
+          "type": "integer",
+          "minimum": 0
+        },
+        "words_aligned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "words_not_aligned": {
+          "description": "words with aligned false, for any reason",
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_aligned_by_reason": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "coverage": {
+          "description": "words_aligned / words_alignable; null when nothing was alignable",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "utterances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "utterances_aligned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "utterances_second_pass": {
+          "description": "utterances that come from the second pass",
+          "type": "integer",
+          "minimum": 0
+        },
+        "pauses_100_250ms": {
+          "description": "gaps of 100 to 250 ms between consecutive aligned words",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "aligned",
+            "source",
+            "hidden_by_source"
+          ],
+          "properties": {
+            "aligned": {
+              "description": "such gaps in the aligned timings",
+              "type": "integer",
+              "minimum": 0
+            },
+            "source": {
+              "description": "such gaps in the transcript's original timings, for the same word pairs",
+              "type": "integer",
+              "minimum": 0
+            },
+            "hidden_by_source": {
+              "description": "aligned gaps of 100 to 250 ms where the original timings show less than 100 ms",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "g2p_pronounced_words": {
+          "description": "distinct tokens in this track that the dictionary lacked and the G2P model pronounced",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "utterances": {
+      "description": "the stretches of audio the aligner was given, cut from the transcript's own timing",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "end",
+          "first_word",
+          "last_word",
+          "pass",
+          "aligned",
+          "speech_log_likelihood",
+          "phone_duration_deviation"
+        ],
+        "properties": {
+          "start": {
+            "description": "start of the stretch the aligner was given, padding included",
+            "$ref": "#/$defs/seconds"
+          },
+          "end": {
+            "$ref": "#/$defs/seconds"
+          },
+          "first_word": {
+            "description": "index into words",
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_word": {
+            "description": "index into words",
+            "type": "integer",
+            "minimum": 0
+          },
+          "pass": {
+            "description": "1 for the first pass; 2 for a piece of a first-pass utterance that failed and was aligned again",
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "aligned": {
+            "type": "boolean"
+          },
+          "speech_log_likelihood": {
+            "description": "MFA's mean per-frame log-likelihood over speech; lower means a poorer acoustic fit",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "phone_duration_deviation": {
+            "description": "MFA's mean z-score of phone durations against the model; higher means less typical durations",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "words": {
+      "description": "one entry per transcript word, in transcript order",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "word",
+          "aligned",
+          "start",
+          "end",
+          "phones"
+        ],
+        "properties": {
+          "index": {
+            "description": "position in the transcript's words array",
+            "type": "integer",
+            "minimum": 0
+          },
+          "word": {
+            "description": "the transcript word, verbatim",
+            "type": "string"
+          },
+          "aligned": {
+            "description": "true when start, end and phones come from the aligner; false means use the transcript's own start and end",
+            "type": "boolean"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/seconds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/seconds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "description": "why a word has no aligned timing",
+            "type": "string",
+            "enum": [
+              "utterance_not_aligned",
+              "token_mismatch",
+              "source_timing_disagreement",
+              "non_speech",
+              "no_source_timing",
+              "no_speakable_text"
+            ]
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/phone"
+            }
+          }
+        }
+      }
+    }
+  }
+}

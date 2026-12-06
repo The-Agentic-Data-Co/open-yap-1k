@@ -3,21 +3,23 @@
 What a delivered corpus archive contains, once you have requested and
 received it.
 
-Layout revision 16. The number counts changes to the tree below: which
+Layout revision 18. The number counts changes to the tree below: which
 files exist, and what each one is named. A delivery carries two other
 numbers, and they count different things:
 
-- **Corpus version 1.0**, in the citation. The release itself.
+- **Corpus version 1.1**, in the citation. The release itself.
 - **`dataset_version`**, inside `manifest.json`. The fields of that one file.
 
 ```
 conversations/conv_<id>/meta.json
 conversations/conv_<id>/speaker_a.flac
+conversations/conv_<id>/speaker_a_alignment.json
 conversations/conv_<id>/speaker_a_dnsmos.json
 conversations/conv_<id>/speaker_a_meta.json
 conversations/conv_<id>/speaker_a_signal_metrics.json
 conversations/conv_<id>/speaker_a_transcript.json
 conversations/conv_<id>/speaker_b.flac
+conversations/conv_<id>/speaker_b_alignment.json
 conversations/conv_<id>/speaker_b_dnsmos.json
 conversations/conv_<id>/speaker_b_meta.json
 conversations/conv_<id>/speaker_b_signal_metrics.json
@@ -25,6 +27,14 @@ conversations/conv_<id>/speaker_b_transcript.json
 conversations/manifest.json
 conversations/verification.json
 ```
+
+## How it arrives
+
+A small delivery is one `.tar` file. A larger one is several `.tar` files of
+about 2 GB each, plus `SHA256SUMS`. The download command on your Downloads
+page fetches them, checks each one against `SHA256SUMS`, and unpacks them
+into the single tree above. A delivery to your own bucket is a folder of the
+same files, and `_COMPLETE` appears in it last.
 
 ## What the names mean
 
@@ -37,6 +47,9 @@ conversations/verification.json
   when a track was not scored. An absent file means no measurement exists.
 - `*_signal_metrics.json` — one-second SNR, noise-floor, and clipping values.
   It is absent when matching measurements do not exist for the delivered audio.
+- `*_alignment.json` — forced-aligned word and phone timings for that exact
+  transcript, from corpus version 1.1. Absent when no alignment matches the
+  transcript. See [`word-alignment.md`](word-alignment.md).
 - `verification.json` accompanies measurement-version-4 archives. It lists SHA-256 hashes
   for delivered files and decoded audio samples. The validator checks file hashes before schemas.
 

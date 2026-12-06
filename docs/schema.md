@@ -1,6 +1,6 @@
 # Field schema
 
-Layout revision 16. The number counts changes to the field list
+Layout revision 18. The number counts changes to the field list
 below, not to the corpus. [`archive-layout.md`](archive-layout.md) names the
 three version numbers a delivery carries.
 
@@ -28,15 +28,23 @@ It never means zero.
 | `measurement_schema_version` | audio measurement method version |
 | `loudness_normalization` | present only when the archive was built with a loudness normalization setting: { setting, scope ("conversation" or "track"), measure ("lufs", "rms" or "peak"), target, unit, method ("constant_gain"), version } |
 
+## `pair_sessions.json`
+
+| Field | Description |
+|---|---|
+| `pair_session_index` | keyed by conversation_id: this conversation's position among the archive's conversations between the same speakers, 1 = their first, in recording order |
+| `pair_session_count` | keyed by conversation_id: how many conversations between the same speakers the archive holds |
+
 ## `conv_<id>/meta.json`
 
 | Field | Description |
 |---|---|
 | `conversation_id` | stable pseudonymous conversation ID |
 | `language` | BCP-47 language tag |
-| `relationship` | self-reported relationship between speakers |
+| `relationship` | self-reported relationship between speakers, or 'strangers' where the transcripts show them meeting for the first time |
 | `duration_seconds` | conversation length in seconds |
-| `recorded_at` | recording date (YYYY-MM-DD) |
+| `recorded_at` | recording date in UTC (YYYY-MM-DD) |
+| `recorded_at_utc` | recording start in UTC, to the second (YYYY-MM-DDTHH:MM:SSZ) |
 | `speaker_a_id` | pseudonymous ID for speaker A |
 | `speaker_b_id` | pseudonymous ID for speaker B |
 | `conversation_summary` | LLM summary of the conversation (2-3 sentences) |
@@ -102,6 +110,8 @@ It never means zero.
 | `text` | full transcript text |
 | `words[]` | array of { word, start, end, type } |
 | `corrections_applied` | true if a reviewer corrected the ASR output |
+
+Every v1.0 transcript entry is typed `word` or `filler`. The schema reserves `laugh`, `cough` and `noise` for future versions; no v1.0 transcript uses them, so laughter, coughs and other non-speech sounds are in the audio but not marked in the transcripts.
 
 ## `conv_<id>/speaker_<a|b>_dnsmos.json`
 

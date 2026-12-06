@@ -47,7 +47,29 @@ def schema_for(path: Path) -> tuple[str, dict] | None:
             return "dnsmos", load("dnsmos.schema.json")
         if name == f"{stem}_signal_metrics.json":
             return "signal metrics", load("signal-metrics.schema.json")
+        if name == f"{stem}_alignment.json":
+            return "word alignment", load("word-alignment.schema.json")
     return None
+
+
+def alignment_problems(path: Path, document: object) -> list[str]:
+    """An alignment is valid only for the transcript beside it, word for word."""
+    if not isinstance(document, dict):
+        return []
+    transcript = path.with_name(path.name.replace("_alignment.json", "_transcript.json"))
+    if not transcript.exists():
+        return [f"no {transcript.name} beside it"]
+    if hashlib.sha256(transcript.read_bytes()).hexdigest() != document.get("transcript_sha256"):
+        return [f"transcript_sha256 does not match {transcript.name}"]
+    try:
+        parsed = json.loads(transcript.read_text())
+    except ValueError:
+        return []
+    words = parsed.get("words") if isinstance(parsed, dict) else None
+    aligned = document.get("words")
+    if isinstance(words, list) and isinstance(aligned, list) and len(words) != len(aligned):
+        return [f"{len(aligned)} words, but {transcript.name} has {len(words)}"]
+    return []
 
 
 def signal_metrics_problems(document: object) -> list[str]:
@@ -190,6 +212,9 @@ def main() -> int:
             problems.append(f"{path.relative_to(root)}: {where}: {error.message}")
         if kind == "signal metrics":
             for problem in signal_metrics_problems(document):
+                problems.append(f"{path.relative_to(root)}: (root): {problem}")
+        if kind == "word alignment":
+            for problem in alignment_problems(path, document):
                 problems.append(f"{path.relative_to(root)}: (root): {problem}")
         checked += 1
 

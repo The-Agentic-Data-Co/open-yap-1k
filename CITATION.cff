@@ -4,7 +4,7 @@ type: dataset
 title: "Open Yap 1K: Channel-Separated English Natural Two-Speaker Conversations"
 authors:
   - name: The Agentic Data Company
-version: "1.0"
+version: "1.1"
 date-released: "2026-01-01"
 url: "https://theagenticdatacompany.com/open-yap-1k"
 repository: "https://github.com/The-Agentic-Data-Co/open-yap-1k"

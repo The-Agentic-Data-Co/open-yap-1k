@@ -17,14 +17,18 @@ needs to be, and open data is the fastest way to change that.
 ## Composition
 
 **What does it contain?** 1,602 conversations, 1,000.245
-hours, 239 speakers. Each conversation is two people who already know
-each other, talking freely. Both sides are recorded separately and shipped as
-separate files on one timeline.
+hours, 239 speakers. Most conversations are two people who already
+know each other, talking freely. Some are speakers who found each other
+through other speakers and meet for the first time on the call. Both sides
+are recorded separately and shipped as separate files on one timeline.
 
-**Sampling.** Each speaker invites someone they know. Nothing is assigned —
+**Sampling.** Each speaker invites their own partner. Nothing is assigned —
 not the partner, not the topic. So it is not a random sample of any
 population, and the relationship distribution reflects who people chose to
-call.
+call. `relationship` is what the speaker reported, except `strangers`, which
+marks a conversation whose transcript shows the two meeting for the first
+time. Version 1.0 ships the reported label for every conversation; version
+1.1 ships `strangers` wherever the transcript shows a first meeting.
 
 **Is anything missing?** Yes. Where a measurement does not exist, the field is
 `null` rather than a filled-in guess. Coverage per section is published in
@@ -56,6 +60,8 @@ Audio is captured locally as uncompressed PCM and resampled once. It is
 delivered un-normalised, so the original dynamics survive. Transcripts are
 produced by automatic speech recognition with word-level timings.
 
+Every v1.0 transcript entry is typed `word` (9,907,296) or `filler` (52,331). The schema reserves `laugh`, `cough` and `noise` for future versions; no v1.0 transcript uses them, so laughter, coughs and other non-speech sounds are in the audio but not marked in the transcripts.
+
 ## Uses
 
 - **Speech-to-speech and full-duplex.** Both sides as independent signals on one timeline. Overlap and turn-taking intact.
@@ -73,8 +79,9 @@ produced by automatic speech recognition with word-level timings.
 - **English only**, and the speaker population is not a census of anywhere.
   Read the demographic distributions before generalising from them.
 - **Country is self-reported** at registration and is not verified.
-- **Speakers know each other.** That is the point, and it is also a bias: this
-  is not a corpus of strangers, task-oriented dialogue, or meetings.
+- **Speakers mostly know each other.** That is the point, and it is also a
+  bias: this is not a corpus of task-oriented dialogue or meetings, and
+  first meetings are a minority.
 - **The published sample is hand-picked**, so nothing about its distribution
   generalises to the corpus. Use `corpus-stats.json` for the corpus.
 

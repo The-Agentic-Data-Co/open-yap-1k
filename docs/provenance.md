@@ -1,10 +1,10 @@
 # Collection method
 
-We collect the audio with our own app, which works like a phone call. A speaker invites someone they know, and the two of them simply talk. This gives us natural conversation and a straightforward way to scale collection. The trade-off is less control over the recording environment, so real-world noise appears more often. We keep the subtle noise, because it teaches a model robustness. However, we remove the long tail of noisy recordings with several ML models combined into one pipeline.
+We collect the audio with our own app, which works like a phone call. A speaker invites their own partner, usually someone they know, and the two of them simply talk. This gives us natural conversation and a straightforward way to scale collection. The trade-off is less control over the recording environment, so real-world noise appears more often. We keep the subtle noise, because it teaches a model robustness. However, we remove the long tail of noisy recordings with several ML models combined into one pipeline.
 
 | | Other datasets | Open Yap 1K |
 |---|---|---|
-| Speakers | Strangers, paired by the collector | Friends and family, self-paired |
+| Speakers | Strangers, paired by the collector | Self-paired, mostly friends and family |
 | Setting | A treated room | Real rooms, on their own devices |
 | Conversation | An assigned topic | Free talk, any topic |
 | What you hear | Clean turns, little overlap | Overlap, quick turns, backchannel, laughter |
