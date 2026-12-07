@@ -1,6 +1,6 @@
 # Field schema
 
-Layout revision 17. The number counts changes to the field list
+Layout revision 18. The number counts changes to the field list
 below, not to the corpus. [`archive-layout.md`](archive-layout.md) names the
 three version numbers a delivery carries.
 
@@ -28,6 +28,23 @@ It never means zero.
 | `measurement_schema_version` | audio measurement method version |
 | `loudness_normalization` | present only when the archive was built with a loudness normalization setting: { setting, scope ("conversation" or "track"), measure ("lufs", "rms" or "peak"), target, unit, method ("constant_gain"), version } |
 
+## `pair_sessions.json`
+
+| Field | Description |
+|---|---|
+| `pair_session_index` | keyed by conversation_id: this conversation's position among the archive's conversations between the same speakers, 1 = their first, in recording order |
+| `pair_session_count` | keyed by conversation_id: how many conversations between the same speakers the archive holds |
+
+## `bleed.json`
+
+| Field | Description |
+|---|---|
+| `bleed` | keyed by conversation_id: "yes" when any track carries another speaker's voice, "no" when every track was checked and none does, otherwise "unknown" |
+| `detector_version` | version of the cross-leak detector the tracks were measured with |
+| `tracks` | one entry per track, keyed by its file stem (speaker_a, speaker_b) |
+| `tracks.<track>.bleed` | "yes" when the detector matched another speaker's waveform in this track at 3 or more stretches whose delays agree; "no" when it matched fewer and checked at least 10 stretches of the other speaker's speech; "unknown" when it checked fewer or the track was not measured |
+| `tracks.<track>.level_db` | how loud the other speaker's voice is in this track: the median level of the matched copy above the track's room noise, in dB. null unless bleed is "yes" |
+
 ## `conv_<id>/meta.json`
 
 | Field | Description |
@@ -36,7 +53,8 @@ It never means zero.
 | `language` | BCP-47 language tag |
 | `relationship` | self-reported relationship between speakers, or 'strangers' where the transcripts show them meeting for the first time |
 | `duration_seconds` | conversation length in seconds |
-| `recorded_at` | recording date (YYYY-MM-DD) |
+| `recorded_at` | recording date in UTC (YYYY-MM-DD) |
+| `recorded_at_utc` | recording start in UTC, to the second (YYYY-MM-DDTHH:MM:SSZ) |
 | `speaker_a_id` | pseudonymous ID for speaker A |
 | `speaker_b_id` | pseudonymous ID for speaker B |
 | `conversation_summary` | LLM summary of the conversation (2-3 sentences) |

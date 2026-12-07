@@ -3,7 +3,7 @@
 What a delivered corpus archive contains, once you have requested and
 received it.
 
-Layout revision 17. The number counts changes to the tree below: which
+Layout revision 18. The number counts changes to the tree below: which
 files exist, and what each one is named. A delivery carries two other
 numbers, and they count different things:
 
@@ -11,20 +11,24 @@ numbers, and they count different things:
 - **`dataset_version`**, inside `manifest.json`. The fields of that one file.
 
 ```
+conversations/bleed.json
 conversations/conv_<id>/meta.json
 conversations/conv_<id>/speaker_a.flac
 conversations/conv_<id>/speaker_a_alignment.json
 conversations/conv_<id>/speaker_a_dnsmos.json
+conversations/conv_<id>/speaker_a_events.json
 conversations/conv_<id>/speaker_a_meta.json
 conversations/conv_<id>/speaker_a_signal_metrics.json
 conversations/conv_<id>/speaker_a_transcript.json
 conversations/conv_<id>/speaker_b.flac
 conversations/conv_<id>/speaker_b_alignment.json
 conversations/conv_<id>/speaker_b_dnsmos.json
+conversations/conv_<id>/speaker_b_events.json
 conversations/conv_<id>/speaker_b_meta.json
 conversations/conv_<id>/speaker_b_signal_metrics.json
 conversations/conv_<id>/speaker_b_transcript.json
 conversations/manifest.json
+conversations/pair_sessions.json
 conversations/verification.json
 ```
 
@@ -50,6 +54,15 @@ same files, and `_COMPLETE` appears in it last.
 - `*_alignment.json` — forced-aligned word and phone timings for that exact
   transcript, from corpus version 1.1. Absent when no alignment matches the
   transcript. See [`word-alignment.md`](word-alignment.md).
+- `*_events.json` — the speaker's own laughter, coughs and throat clearing,
+  with times, from corpus version 1.1. Absent when no events file matches the
+  transcript. See [`audio-events.md`](audio-events.md).
+- `pair_sessions.json` — for each `conv_<id>`, its `pair_session_index` among
+  the archive's conversations between the same two speakers (1 = their first,
+  in recording order) and their `pair_session_count`. From corpus version 1.1.
+- `bleed.json` — for each `conv_<id>`, whether each track carries the other
+  speaker's voice (`yes`, `no` or `unknown`) and how loud it is. From corpus
+  version 1.1. See [`bleed.md`](bleed.md).
 - `verification.json` accompanies measurement-version-4 archives. It lists SHA-256 hashes
   for delivered files and decoded audio samples. The validator checks file hashes before schemas.
 

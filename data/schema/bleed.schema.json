@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {
+    "additionalProperties": false,
+    "properties": {
+      "bleed": {
+        "description": "keyed by conversation_id: \"yes\" when any track carries another speaker's voice, \"no\" when every track was checked and none does, otherwise \"unknown\"",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "detector_version": {
+        "description": "version of the cross-leak detector the tracks were measured with",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "tracks": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "bleed": {
+              "description": "\"yes\" when the detector matched another speaker's waveform in this track at 3 or more stretches whose delays agree; \"no\" when it matched fewer and checked at least 10 stretches of the other speaker's speech; \"unknown\" when it checked fewer or the track was not measured",
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "level_db": {
+              "description": "how loud the other speaker's voice is in this track: the median level of the matched copy above the track's room noise, in dB. null unless bleed is \"yes\"",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "bleed",
+            "level_db"
+          ],
+          "type": "object"
+        },
+        "description": "one entry per track, keyed by its file stem (speaker_a, speaker_b)",
+        "propertyNames": {
+          "pattern": "^(speaker_[a-z]|agent|caller)$",
+          "type": "string"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "bleed",
+      "detector_version",
+      "tracks"
+    ],
+    "type": "object"
+  },
+  "propertyNames": {
+    "pattern": "^conv_[0-9a-f]{12}$",
+    "type": "string"
+  },
+  "title": "bleed.json",
+  "type": "object"
+}

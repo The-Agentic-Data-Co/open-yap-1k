@@ -67,6 +67,8 @@ Open Yap 1K is the largest publicly available dataset of natural two-speaker Eng
 | [`docs/archive-layout.md`](docs/archive-layout.md) | What a delivered archive looks like on disk |
 | [`docs/measurement.md`](docs/measurement.md) | How each published figure is measured |
 | [`docs/word-alignment.md`](docs/word-alignment.md) | Forced-aligned word and phone timings, and their limits |
+| [`docs/audio-events.md`](docs/audio-events.md) | Laughter, cough and throat-clear events, and their limits |
+| [`docs/bleed.md`](docs/bleed.md) | Whether each track carries the other speaker's voice |
 | [`docs/provenance.md`](docs/provenance.md) | Collection, consent and quality assurance |
 | [`docs/access.md`](docs/access.md) | How to request the corpus and what you may do with it |
 | [`docs/data-use-agreement.txt`](docs/data-use-agreement.txt) | The full-corpus contract |

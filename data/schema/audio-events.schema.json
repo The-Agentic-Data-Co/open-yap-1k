@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "conv_<id>/speaker_<a|b>_events.json",
+  "description": "Laughter, cough and throat-clear events on one speaker's track, tagged by ElevenLabs Scribe and kept only when they are this speaker's own. A companion to speaker_<a|b>_transcript.json. Times are seconds on the delivered audio's clock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "conversation_id",
+    "speaker_index",
+    "transcript",
+    "transcript_sha256",
+    "pipeline_version",
+    "tagger",
+    "summary",
+    "events"
+  ],
+  "$defs": {
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "laughter",
+        "cough",
+        "throat_clear"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "laughter",
+        "cough",
+        "throat_clear"
+      ],
+      "properties": {
+        "laughter": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cough": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "throat_clear": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "properties": {
+    "conversation_id": {
+      "description": "stable pseudonymous conversation ID",
+      "type": "string",
+      "pattern": "^conv_[0-9a-f]{12}$"
+    },
+    "speaker_index": {
+      "description": "which speaker stem (\"a\" or \"b\")",
+      "type": "string",
+      "enum": [
+        "a",
+        "b"
+      ]
+    },
+    "transcript": {
+      "description": "file name of the transcript this file belongs to",
+      "type": "string",
+      "pattern": "^speaker_[ab]_transcript\\.json$"
+    },
+    "transcript_sha256": {
+      "description": "SHA-256 of that transcript file's bytes",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pipeline_version": {
+      "description": "version of the tagging and filtering rules",
+      "type": "string"
+    },
+    "tagger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "model",
+        "seed",
+        "language_code",
+        "tagged_at"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string",
+          "const": "elevenlabs"
+        },
+        "model": {
+          "description": "ElevenLabs speech-to-text model, run with tag_audio_events",
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "language_code": {
+          "type": "string"
+        },
+        "tagged_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "events",
+        "by_type",
+        "long_spans",
+        "tagger_events",
+        "dropped"
+      ],
+      "properties": {
+        "events": {
+          "description": "length of events",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_type": {
+          "$ref": "#/$defs/counts"
+        },
+        "long_spans": {
+          "description": "events with long_span true",
+          "type": "integer",
+          "minimum": 0
+        },
+        "tagger_events": {
+          "description": "every sound the tagger marked on this track, before filtering",
+          "type": "integer",
+          "minimum": 0
+        },
+        "dropped": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "other_sound",
+            "partner",
+            "no_energy"
+          ],
+          "properties": {
+            "other_sound": {
+              "description": "sounds of any other kind (sighs, breaths, environment, unclear speech)",
+              "type": "integer",
+              "minimum": 0
+            },
+            "partner": {
+              "description": "events judged to be the partner's, heard through this microphone",
+              "type": "integer",
+              "minimum": 0
+            },
+            "no_energy": {
+              "description": "events with no frame 10 dB above this track's noise floor",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "description": "in order of start",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "detail",
+          "start",
+          "end",
+          "tagger_start",
+          "tagger_end",
+          "overlaps_speech",
+          "long_span"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/$defs/type"
+          },
+          "detail": {
+            "description": "the tagger's own label, such as \"laughs\", \"chuckles\" or \"clears throat\"",
+            "type": "string"
+          },
+          "start": {
+            "description": "start of the first 10 ms frame in the tagged span that is 10 dB above the noise floor; on the frame grid, so up to 10 ms before tagger_start",
+            "$ref": "#/$defs/seconds"
+          },
+          "end": {
+            "description": "end of the last such frame; up to 10 ms after tagger_end",
+            "$ref": "#/$defs/seconds"
+          },
+          "tagger_start": {
+            "description": "the span as the tagger returned it",
+            "$ref": "#/$defs/seconds"
+          },
+          "tagger_end": {
+            "$ref": "#/$defs/seconds"
+          },
+          "overlaps_speech": {
+            "description": "the trimmed span overlaps a transcript entry of this speaker",
+            "type": "boolean"
+          },
+          "long_span": {
+            "description": "the trimmed span is longer than 5 s, so where the sound sits inside it is uncertain",
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

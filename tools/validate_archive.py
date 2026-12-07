@@ -36,6 +36,10 @@ def schema_for(path: Path) -> tuple[str, dict] | None:
     name = path.name
     if name == "manifest.json":
         return "manifest", load("manifest.schema.json")
+    if name == "pair_sessions.json":
+        return "pair sessions", load("pair-sessions.schema.json")
+    if name == "bleed.json":
+        return "bleed", load("bleed.schema.json")
     if name == "meta.json":
         return "conversation", load("conversation.schema.json")
     for stem in SPEAKER_STEMS:
@@ -49,6 +53,8 @@ def schema_for(path: Path) -> tuple[str, dict] | None:
             return "signal metrics", load("signal-metrics.schema.json")
         if name == f"{stem}_alignment.json":
             return "word alignment", load("word-alignment.schema.json")
+        if name == f"{stem}_events.json":
+            return "audio events", load("audio-events.schema.json")
     return None
 
 
@@ -70,6 +76,46 @@ def alignment_problems(path: Path, document: object) -> list[str]:
     if isinstance(words, list) and isinstance(aligned, list) and len(words) != len(aligned):
         return [f"{len(aligned)} words, but {transcript.name} has {len(words)}"]
     return []
+
+
+def audio_events_problems(path: Path, document: object) -> list[str]:
+    """Events belong to the transcript beside them, in order, and the summary counts them."""
+    if not isinstance(document, dict):
+        return []
+    transcript = path.with_name(path.name.replace("_events.json", "_transcript.json"))
+    if not transcript.exists():
+        return [f"no {transcript.name} beside it"]
+    if hashlib.sha256(transcript.read_bytes()).hexdigest() != document.get("transcript_sha256"):
+        return [f"transcript_sha256 does not match {transcript.name}"]
+    events = document.get("events")
+    summary = document.get("summary")
+    if not isinstance(events, list) or not all(isinstance(e, dict) for e in events):
+        return []
+    problems = []
+    try:
+        if any(e["start"] > e["end"] for e in events):
+            problems.append("an event ends before it starts")
+        # Trimmed bounds lie on a 10 ms frame grid, so they can reach one frame past the tagger's span.
+        if any(e["start"] < e["tagger_start"] - 0.0101 or e["end"] > e["tagger_end"] + 0.0101 for e in events):
+            problems.append("an event lies outside the tagger's span")
+        if [e["start"] for e in events] != sorted(e["start"] for e in events):
+            problems.append("events are not in order of start")
+        if any(e["long_span"] != (e["end"] - e["start"] > 5) for e in events):
+            problems.append("long_span does not match an event's length")
+    except (KeyError, TypeError):
+        return problems
+    if isinstance(summary, dict):
+        counts = {kind: sum(1 for e in events if e.get("type") == kind) for kind in ("laughter", "cough", "throat_clear")}
+        if summary.get("events") != len(events) or summary.get("by_type") != counts:
+            problems.append("summary does not count the events")
+        if summary.get("long_spans") != sum(1 for e in events if e.get("long_span") is True):
+            problems.append("summary.long_spans does not count the long spans")
+        dropped = summary.get("dropped")
+        if isinstance(dropped, dict) and summary.get("tagger_events") != len(events) + sum(
+            n for n in dropped.values() if isinstance(n, int)
+        ):
+            problems.append("summary.tagger_events is not the events kept plus the events dropped")
+    return problems
 
 
 def signal_metrics_problems(document: object) -> list[str]:
@@ -105,6 +151,86 @@ def signal_metrics_problems(document: object) -> list[str]:
             problems.append(
                 f"measurement_count is {count} but duration_seconds requires {expected} entries"
             )
+    return problems
+
+
+def conversation_problems(document: object) -> list[str]:
+    """`recorded_at` is the UTC date of `recorded_at_utc`."""
+    if not isinstance(document, dict):
+        return []
+    date, start = document.get("recorded_at"), document.get("recorded_at_utc")
+    if isinstance(start, str) and start[:10] != date:
+        return [f"recorded_at {date} is not the date of recorded_at_utc {start}"]
+    return []
+
+
+INDEX_FILES = ("pair_sessions.json", "bleed.json")
+
+
+def missing_index_files(conversations: Path) -> list[str]:
+    """Every layout-18 archive carries its session numbers and bleed flags beside the manifest."""
+    return [f"missing conversations/{name}" for name in INDEX_FILES if not (conversations / name).is_file()]
+
+
+def bleed_problems(conversations: Path, document: object) -> list[str]:
+    """One entry per conversation and per track, a level only on a bleeding track."""
+    if not isinstance(document, dict):
+        return []
+    folders = {p.name for p in conversations.iterdir() if p.is_dir()}
+    problems = [f"no entry for {name}" for name in sorted(folders - document.keys())]
+    problems += [f"{name} is not a conversation in this archive" for name in sorted(document.keys() - folders)]
+    for name in sorted(folders & document.keys()):
+        entry = document[name]
+        if not isinstance(entry, dict) or not isinstance(entry.get("tracks"), dict):
+            continue
+        tracks = entry["tracks"]
+        stems = {stem for stem in SPEAKER_STEMS if (conversations / name / f"{stem}_meta.json").exists()}
+        if set(tracks) != stems:
+            problems.append(f"{name}: tracks {sorted(tracks)} are not the tracks {sorted(stems)}")
+        verdicts = []
+        for stem, track in sorted(tracks.items()):
+            if not isinstance(track, dict):
+                continue
+            verdicts.append(track.get("bleed"))
+            if (track.get("bleed") == "yes") != (track.get("level_db") is not None):
+                problems.append(f"{name}: {stem} level_db must be set exactly when bleed is yes")
+        overall = "yes" if "yes" in verdicts else "no" if verdicts and all(v == "no" for v in verdicts) else "unknown"
+        if entry.get("bleed") != overall:
+            problems.append(f"{name}: bleed is {entry.get('bleed')} but its tracks give {overall}")
+    return problems
+
+
+def pair_session_problems(conversations: Path, document: object) -> list[str]:
+    """Each pair's conversations are numbered 1..n, once each, in date order."""
+    if not isinstance(document, dict):
+        return []
+    folders = {p.name for p in conversations.iterdir() if p.is_dir()}
+    problems = [f"no entry for {name}" for name in sorted(folders - document.keys())]
+    problems += [f"{name} is not a conversation in this archive" for name in sorted(document.keys() - folders)]
+    pairs: dict[tuple[str, ...], list[tuple[int, int, str, str]]] = {}
+    for name in sorted(folders & document.keys()):
+        entry = document[name]
+        try:
+            meta = json.loads((conversations / name / "meta.json").read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(entry, dict) or not isinstance(meta, dict):
+            continue
+        index, count = entry.get("pair_session_index"), entry.get("pair_session_count")
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in (index, count)):
+            continue
+        speakers = tuple(sorted(str(meta.get(key)) for key in ("speaker_a_id", "speaker_b_id")))
+        pairs.setdefault(speakers, []).append((index, count, str(meta.get("recorded_at") or ""), name))
+    for sessions in pairs.values():
+        sessions.sort()
+        names = ", ".join(name for *_, name in sessions)
+        if [index for index, *_ in sessions] != list(range(1, len(sessions) + 1)):
+            problems.append(f"pair_session_index is not 1..{len(sessions)} for {names}")
+        if any(count != len(sessions) for _, count, *_ in sessions):
+            problems.append(f"pair_session_count is not {len(sessions)} for {names}")
+        dates = [date for _, _, date, _ in sessions if date]
+        if dates != sorted(dates):
+            problems.append(f"pair_session_index runs against recorded_at for {names}")
     return problems
 
 
@@ -189,6 +315,7 @@ def main() -> int:
     problems: list[str] = []
     checked = 0
 
+    problems.extend(missing_index_files(conversations))
     try:
         problems.extend(verification_problems(root))
     except (OSError, ValueError, TypeError) as error:
@@ -215,6 +342,18 @@ def main() -> int:
                 problems.append(f"{path.relative_to(root)}: (root): {problem}")
         if kind == "word alignment":
             for problem in alignment_problems(path, document):
+                problems.append(f"{path.relative_to(root)}: (root): {problem}")
+        if kind == "audio events":
+            for problem in audio_events_problems(path, document):
+                problems.append(f"{path.relative_to(root)}: (root): {problem}")
+        if kind == "conversation":
+            for problem in conversation_problems(document):
+                problems.append(f"{path.relative_to(root)}: (root): {problem}")
+        if kind == "pair sessions":
+            for problem in pair_session_problems(conversations, document):
+                problems.append(f"{path.relative_to(root)}: (root): {problem}")
+        if kind == "bleed":
+            for problem in bleed_problems(conversations, document):
                 problems.append(f"{path.relative_to(root)}: (root): {problem}")
         checked += 1
 

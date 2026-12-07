@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {
+    "additionalProperties": false,
+    "properties": {
+      "pair_session_count": {
+        "description": "keyed by conversation_id: how many conversations between the same speakers the archive holds",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "pair_session_index": {
+        "description": "keyed by conversation_id: this conversation's position among the archive's conversations between the same speakers, 1 = their first, in recording order",
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "pair_session_index",
+      "pair_session_count"
+    ],
+    "type": "object"
+  },
+  "propertyNames": {
+    "pattern": "^conv_[0-9a-f]{12}$",
+    "type": "string"
+  },
+  "title": "pair_sessions.json",
+  "type": "object"
+}
